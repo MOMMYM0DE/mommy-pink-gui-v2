@@ -1,0 +1,321 @@
+-- SERVICES
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local LP = Players.LocalPlayer
+local PlayerGui = LP:WaitForChild("PlayerGui")
+local Cam = workspace.CurrentCamera
+
+--------------------------------------------------
+-- STYLE
+--------------------------------------------------
+local HOT_PINK = Color3.fromRGB(255, 20, 147)
+local DARK_BG = Color3.fromRGB(15, 15, 15)
+local DARK_PANEL = Color3.fromRGB(25, 25, 25)
+
+local HEADER_FONT = Enum.Font.GothamBlack
+local BODY_FONT = Enum.Font.GothamBold
+
+local LOGO_ID = "rbxassetid://PUT_YOUR_LOGO_ID_HERE"
+
+--------------------------------------------------
+-- KEY SYSTEM
+--------------------------------------------------
+local correctKey = "MOMMY"
+local keyAccepted = false
+local mainGuiRef = nil
+
+local function createKeyGui()
+    local gui = Instance.new("ScreenGui", PlayerGui)
+    gui.Name = "KeyGui"
+    gui.ResetOnSpawn = false
+
+    local frame = Instance.new("Frame", gui)
+    frame.Size = UDim2.fromOffset(440,190)
+    frame.Position = UDim2.fromScale(0.5,0.18)
+    frame.AnchorPoint = Vector2.new(0.5,0.5)
+    frame.BackgroundColor3 = DARK_PANEL
+    frame.BorderSizePixel = 0
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0,22)
+
+    local title = Instance.new("TextLabel", frame)
+    title.Size = UDim2.new(1,-20,0,50)
+    title.Position = UDim2.fromOffset(10,10)
+    title.BackgroundTransparency = 1
+    title.Text = "ENTER ACCESS KEY"
+    title.TextColor3 = HOT_PINK
+    title.Font = HEADER_FONT
+    title.TextSize = 28
+
+    local box = Instance.new("TextBox", frame)
+    box.Size = UDim2.new(1,-20,0,45)
+    box.Position = UDim2.fromOffset(10,70)
+    box.PlaceholderText = "KEY..."
+    box.Text = ""
+    box.ClearTextOnFocus = false
+    box.TextColor3 = Color3.new(1,1,1)
+    box.BackgroundColor3 = DARK_BG
+    box.Font = BODY_FONT
+    box.TextSize = 18
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0,12)
+
+    local btn = Instance.new("TextButton", frame)
+    btn.Size = UDim2.new(1,-20,0,45)
+    btn.Position = UDim2.fromOffset(10,130)
+    btn.Text = "UNLOCK"
+    btn.BackgroundColor3 = HOT_PINK
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.Font = HEADER_FONT
+    btn.TextSize = 20
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0,12)
+
+    local function accept()
+        if box.Text == correctKey then
+            keyAccepted = true
+
+            TweenService:Create(
+                frame,
+                TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                {Position = UDim2.fromScale(0.5,-0.4)}
+            ):Play()
+
+            if mainGuiRef then
+                mainGuiRef.Enabled = true
+                TweenService:Create(
+                    mainGuiRef.Main,
+                    TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+                    {Position = UDim2.fromScale(0.5,0.55)}
+                ):Play()
+            end
+
+            task.delay(0.5, function()
+                gui:Destroy()
+            end)
+        else
+            box.Text = ""
+            box.PlaceholderText = "WRONG KEY"
+        end
+    end
+
+    btn.MouseButton1Click:Connect(accept)
+    box.FocusLost:Connect(function(e) if e then accept() end end)
+end
+
+--------------------------------------------------
+-- CHEAT SETTINGS
+--------------------------------------------------
+local LockKey = Enum.KeyCode.Q
+local GuiKey = Enum.KeyCode.X
+local Enabled = false
+local WaitingForKey = false
+
+local HitParts = {"HumanoidRootPart","UpperTorso","Head"}
+local HitIndex = 1
+local HitPart = HitParts[HitIndex]
+
+local ESPEnabled = false
+local ESPColor = HOT_PINK
+local ESPBoxes = {}
+
+--------------------------------------------------
+-- MAIN GUI
+--------------------------------------------------
+local function createMainGui()
+    local gui = Instance.new("ScreenGui", PlayerGui)
+    gui.Name = "CheatGUI"
+    gui.ResetOnSpawn = false
+    gui.Enabled = false
+
+    local main = Instance.new("Frame", gui)
+    main.Name = "Main"
+    main.Size = UDim2.fromOffset(620,740)
+    main.Position = UDim2.fromScale(0.5,-0.6)
+    main.AnchorPoint = Vector2.new(0.5,0.5)
+    main.BackgroundColor3 = DARK_BG
+    main.BorderSizePixel = 0
+    Instance.new("UICorner", main).CornerRadius = UDim.new(0,24)
+
+    mainGuiRef = gui
+    gui.Main = main
+
+    --------------------------------------------------
+    -- HEADER
+    --------------------------------------------------
+    local header = Instance.new("Frame", main)
+    header.Size = UDim2.new(1,0,0,100)
+    header.BackgroundColor3 = DARK_PANEL
+    header.BorderSizePixel = 0
+    Instance.new("UICorner", header).CornerRadius = UDim.new(0,24)
+
+    local title = Instance.new("TextLabel", header)
+    title.Size = UDim2.new(1,-140,1,0)
+    title.Position = UDim2.fromOffset(20,0)
+    title.BackgroundTransparency = 1
+    title.Text = "MOMMYMODE"
+    title.TextColor3 = HOT_PINK
+    title.Font = HEADER_FONT
+    title.TextSize = 42
+    title.TextXAlignment = Enum.TextXAlignment.Left
+
+    local logo = Instance.new("ImageLabel", header)
+    logo.Size = UDim2.fromOffset(70,70)
+    logo.Position = UDim2.new(1,-90,0.5,-35)
+    logo.BackgroundTransparency = 1
+    logo.Image = LOGO_ID
+
+    --------------------------------------------------
+    -- BUTTON MAKER
+    --------------------------------------------------
+    local function makeButton(text,y)
+        local b = Instance.new("TextButton", main)
+        b.Size = UDim2.fromOffset(300,52)
+        b.Position = UDim2.fromOffset(20,y)
+        b.Text = text
+        b.BackgroundColor3 = DARK_PANEL
+        b.TextColor3 = HOT_PINK
+        b.Font = BODY_FONT
+        b.TextSize = 18
+        b.BorderSizePixel = 0
+        Instance.new("UICorner", b).CornerRadius = UDim.new(0,16)
+        return b
+    end
+
+    local toggleBtn = makeButton("Camlock: OFF", 130)
+    local keyBtn    = makeButton("Key: Q", 200)
+    local hitBtn    = makeButton("HitPart: HRP", 270)
+    local espBtn    = makeButton("ESP: OFF", 340)
+
+    --------------------------------------------------
+    -- ESP LOGIC (UNCHANGED)
+    --------------------------------------------------
+    local function createESPBox(p)
+        local box = Drawing.new("Square")
+        box.Visible = false
+        box.Thickness = 2
+        box.Transparency = 1
+        box.Color = ESPColor
+        box.Filled = false
+        ESPBoxes[p] = box
+    end
+
+    local function removeESP(p)
+        if ESPBoxes[p] then
+            ESPBoxes[p]:Remove()
+            ESPBoxes[p] = nil
+        end
+    end
+
+    local function refreshESP()
+        for _,p in ipairs(Players:GetPlayers()) do
+            if p ~= LP then
+                if ESPEnabled then
+                    if not ESPBoxes[p] then createESPBox(p) end
+                else
+                    removeESP(p)
+                end
+            end
+        end
+    end
+
+    Players.PlayerRemoving:Connect(removeESP)
+
+    RS.RenderStepped:Connect(function()
+        if ESPEnabled then
+            for p,box in pairs(ESPBoxes) do
+                if p.Character and p.Character:FindFirstChild(HitPart) then
+                    local part = p.Character[HitPart]
+                    local pos,onScreen = Cam:WorldToViewportPoint(part.Position)
+                    if onScreen then
+                        local size = 1000 / (Cam.CFrame.Position - part.Position).Magnitude
+                        box.Position = Vector2.new(pos.X-size/2,pos.Y-size/2)
+                        box.Size = Vector2.new(size,size)
+                        box.Color = ESPColor
+                        box.Visible = true
+                    else
+                        box.Visible = false
+                    end
+                else
+                    box.Visible = false
+                end
+            end
+        end
+    end)
+
+    --------------------------------------------------
+    -- CAMLOCK (UNCHANGED)
+    --------------------------------------------------
+    local function GetLookTarget()
+        local best,dist=nil,math.huge
+        local center=Vector2.new(Cam.ViewportSize.X/2,Cam.ViewportSize.Y/2)
+        for _,p in ipairs(Players:GetPlayers()) do
+            if p~=LP and p.Character then
+                local part=p.Character:FindFirstChild(HitPart)
+                local hum=p.Character:FindFirstChild("Humanoid")
+                if part and hum and hum.Health>0 then
+                    local pos,onScreen=Cam:WorldToViewportPoint(part.Position)
+                    if onScreen then
+                        local d=(Vector2.new(pos.X,pos.Y)-center).Magnitude
+                        if d<dist then dist,best=d,p end
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    RS.RenderStepped:Connect(function()
+        if Enabled then
+            local t = GetLookTarget()
+            if t and t.Character and t.Character:FindFirstChild(HitPart) then
+                Cam.CFrame = CFrame.new(Cam.CFrame.Position, t.Character[HitPart].Position)
+            end
+        end
+    end)
+
+    --------------------------------------------------
+    -- BUTTON LOGIC (UNCHANGED)
+    --------------------------------------------------
+    toggleBtn.MouseButton1Click:Connect(function()
+        Enabled = not Enabled
+        toggleBtn.Text = "Camlock: "..(Enabled and "ON" or "OFF")
+    end)
+
+    keyBtn.MouseButton1Click:Connect(function()
+        WaitingForKey = true
+        keyBtn.Text = "Press a key..."
+    end)
+
+    hitBtn.MouseButton1Click:Connect(function()
+        HitIndex = HitIndex % #HitParts + 1
+        HitPart = HitParts[HitIndex]
+        hitBtn.Text = "HitPart: "..HitPart
+    end)
+
+    espBtn.MouseButton1Click:Connect(function()
+        ESPEnabled = not ESPEnabled
+        espBtn.Text = "ESP: "..(ESPEnabled and "ON" or "OFF")
+        refreshESP()
+    end)
+
+    UIS.InputBegan:Connect(function(i,gp)
+        if gp then return end
+        if i.KeyCode == LockKey then
+            Enabled = not Enabled
+            toggleBtn.Text = "Camlock: "..(Enabled and "ON" or "OFF")
+        elseif i.KeyCode == GuiKey then
+            gui.Enabled = not gui.Enabled
+        elseif WaitingForKey then
+            LockKey = i.KeyCode
+            keyBtn.Text = "Key: "..LockKey.Name
+            WaitingForKey = false
+        end
+    end)
+end
+
+--------------------------------------------------
+-- RUN
+--------------------------------------------------
+createMainGui()
+createKeyGui()
